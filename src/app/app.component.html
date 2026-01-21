@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sai Baba Bakery</title>
+</head>
+<body>
+
+
+<div class="page-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <span class="logo">Sai Baba Bakery</span>
+    <nav>
+      <button (click)="navigate('home')">Home</button>
+      <button (click)="navigate('products')">Products</button>
+      <button (click)="navigate('about')">About</button>
+      <button (click)="navigate('cart')">Cart ({{ cartCount() }})</button>
+      <button *ngIf="loggedInEmail"  (click)="navigate('orders')">My Orders</button>
+    </nav>
+    <!-- RIGHT SIDE -->
+    <div class="user-info">
+
+      <!-- Show email if logged in -->
+      <span *ngIf="loggedInEmail" class="user-email">
+        👤 {{ loggedInEmail }}
+      </span>
+
+      <!-- Login button if not logged in -->
+      <button *ngIf="!loggedInEmail"
+              class="login-btn"
+              (click)="navigate('login')">
+        Login
+      </button>
+
+      <!-- Logout button -->
+      <button *ngIf="loggedInEmail"
+              class="logout-btn"
+              (click)="logout()">
+        Logout
+      </button>
+
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+    <main class="content">
+
+        <p class="message" *ngIf="message">{{ message }}</p>
+
+        <!-- HOME -->
+        <section *ngIf="view === 'home'">
+        <h2>Welcome to Sai Baba Bakery</h2>
+        <p>Your one-stop online store.</p>
+        </section>
+
+        <!-- PRODUCTS -->
+        <section *ngIf="view === 'products'">
+        <h2>Products</h2>
+        <div class="products">
+            <div class="product-card" *ngFor="let p of products">
+            <h3>{{ p.name }}</h3>
+            <p>₹{{ p.price }}</p>
+            <button (click)="addToCart(p)">Add to Cart</button>
+            </div>
+        </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section *ngIf="view === 'about'">
+        <h2>About Us</h2>
+        <p>We provide quality products with trust.</p>
+        </section>
+
+        <!-- CART -->
+        <section *ngIf="view === 'cart'" class="cart-container">
+
+          <h2>Your Cart</h2>
+
+          <div *ngIf="!cart.length" class="empty-cart">
+            🛒 Your cart is empty
+          </div>
+
+          <div class="cart-card" *ngFor="let item of cart">
+            <div class="cart-item-info">
+              <span class="item-name">{{ item.product.name }}</span>
+              <span class="item-qty">Qty: {{ item.quantity }}</span>
+            </div>
+
+            <div class="cart-item-price">
+              ₹{{ item.product.price * item.quantity }}
+            </div>
+          </div>
+
+          <div class="cart-footer" *ngIf="cart.length">
+            <div class="total">
+              Total Items: {{ cartCount() }}
+            </div>
+
+            <button class="checkout-btn" (click)="navigate('checkout')">
+              Proceed to Checkout
+            </button>
+          </div>
+
+        </section>
+
+        <!-- CHECKOUT -->
+        <section *ngIf="view === 'checkout'" class="checkout-container">
+
+          <h2>Checkout</h2>
+
+          <p class="checkout-subtitle">
+            Review your order and confirm payment
+          </p>
+
+          <div class="checkout-summary">
+            <div class="summary-row" *ngFor="let item of cart">
+              <span>{{ item.product.name }} × {{ item.quantity }}</span>
+              <span>₹{{ item.product.price * item.quantity }}</span>
+            </div>
+            <div class="summary-total">
+              <span>Total</span>
+              <span>₹{{ getCartTotal() }}</span>
+            </div>
+          </div>
+
+          <button class="confirm-btn" (click)="checkout()">
+            Confirm Order
+          </button>
+
+        </section>
+
+        <!-- MY ORDERS -->
+        <section *ngIf="view === 'orders'">
+        <h2>My Orders</h2>
+
+        <table *ngIf="orders.length">
+          <tr *ngFor="let o of orders">
+            <td>#{{ o.id }}</td>
+            <td>₹{{ o.totalAmount }}</td>
+            <td>{{ o.status }}</td>
+
+            <td>
+              <button *ngIf="o.status === 'PLACED'" (click)="cancel(o.id)">
+                Cancel
+              </button>
+
+              <button (click)="reorder(o.id)">
+                Reorder
+              </button>
+            </td>
+          </tr>
+        </table>
+      </section>
+      <!-- <section *ngIf="view === 'orders'" class="orders-container">
+
+        <h2>My Orders</h2>
+
+        <div *ngIf="!orders.length" class="empty-orders">
+          You have not placed any orders yet.
+        </div>
+
+        <table *ngIf="orders.length">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Total Amount</th>
+              <th>Order Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of orders">
+              <td>#{{ order.id }}</td>
+              <td>₹{{ order.totalAmount }}</td>
+              <td>{{ order.createdAt | date:'medium' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section> -->
+
+      <section *ngIf="view === 'adminOrders'">
+        <h2>Admin Orders</h2>
+
+        <table>
+          <tr *ngFor="let o of orders">
+            <td>{{ o.email }}</td>
+            <td>₹{{ o.totalAmount }}</td>
+            <td>{{ o.status }}</td>
+          </tr>
+        </table>
+      </section>
+
+
+        <!-- LOGIN -->
+        <section *ngIf="view === 'login'" class="auth-container">
+        <div class="auth-card">
+            <h2>Welcome Back 👋</h2>
+            <p class="auth-subtitle">Login to continue to Sai Baba Bakery</p>
+
+            <div class="form-group">
+            <label>Email</label>
+            <input
+                type="email"
+                [(ngModel)]="email"
+                placeholder="Enter your email"
+            />
+            </div>
+
+            <div class="form-group">
+            <label>Password</label>
+            <input
+                type="password"
+                [(ngModel)]="password"
+                placeholder="Enter your password"
+            />
+            </div>
+
+            <button class="auth-btn" (click)="login()">
+            Login
+            </button>
+
+            <p class="auth-footer">
+            Don’t have an account?
+            <span (click)="navigate('signup')">Sign up</span>
+            </p>
+        </div>
+        </section>
+
+        <!-- SIGNUP -->
+        <section *ngIf="view === 'signup'" class="auth-container">
+
+          <div class="auth-card">
+            <h2>Create Account 🚀</h2>
+            <p class="auth-subtitle">Join Sai Baba Bakery and start shopping</p>
+
+            <div class="form-group">
+              <label>Email</label>
+              <input
+                type="email"
+                [(ngModel)]="email"
+                placeholder="Enter your email"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                [(ngModel)]="password"
+                placeholder="Create a password"
+              />
+            </div>
+
+            <button class="auth-btn" (click)="signup()">
+              Sign Up
+            </button>
+
+            <p class="auth-footer">
+              Already have an account?
+              <span (click)="navigate('login')">Login</span>
+            </p>
+          </div>
+
+        </section>
+
+        <!-- SIGNUP SUCCESS POPUP -->
+        <div class="popup-overlay" *ngIf="showSignupSuccess">
+          <div class="popup-card">
+            <div class="success-icon">✔</div>
+            <h3>Signup Successful!</h3>
+            <p>Your account has been created successfully.</p>
+          </div>
+        </div>
+
+        <!-- CHAT ASSISTANT BUTTON -->
+        <button class="chat-assistant-btn" (click)="toggleChat()">
+        💬 Ask Us
+        </button>
+
+        <!-- CHAT WINDOW -->
+        <div class="chat-window" *ngIf="isChatOpen">
+
+        <!-- Header -->
+        <div class="chat-header">
+            <span>Chat Assistant</span>
+            <button (click)="toggleChat()">✕</button>
+        </div>
+
+        <!-- Body -->
+        <div class="chat-body">
+            <div class="bot-message" *ngIf="chatResponse">
+            {{ chatResponse }}
+            </div>
+
+            <div class="loading" *ngIf="chatLoading">
+            Thinking...
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="chat-footer">
+            <input
+            [(ngModel)]="chatInput"
+            placeholder="Ask something..."
+            (keyup.enter)="sendChat()"
+            />
+            <button (click)="sendChat()">Send</button>
+        </div>
+
+        </div>
+
+    </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-section">
+        <h4>Sai Baba Bakery</h4>
+        <p>Your trusted online store for quality products.</p>
+      </div>
+
+      <div class="footer-section">
+        <h4>Quick Links</h4>
+        <a (click)="navigate('about')">About Us</a>
+      </div>
+
+      <div class="footer-section">
+        <h4>Contact</h4>
+        <p>Email: navinnagrani26@gmail.com</p>
+        <p>Phone: +91 99999 99999</p>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      © 2025 Sai Baba Bakery. All rights reserved.
+    </div>
+  </footer>
+
+</div>
+
+ 
+
+</body>
+</html>
